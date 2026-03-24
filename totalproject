@@ -1,0 +1,140 @@
+# Algorand Voting DApp (Starter Project)
+
+# -----------------------------
+# Project Structure
+# -----------------------------
+# algorand-voting-dapp/
+# ├── contracts/
+# │   └── voting_contract.py
+# ├── backend/
+# │   └── app.py
+# ├── frontend/
+# │   └── index.html
+# ├── README.md
+# └── requirements.txt
+
+# -----------------------------
+# requirements.txt
+# -----------------------------
+py-algorand-sdk
+flask
+
+# -----------------------------
+# contracts/voting_contract.py
+# -----------------------------
+from pyteal import *
+
+
+def approval_program():
+    handle_creation = Return(Int(1))
+
+    handle_optin = Return(Int(1))
+
+    handle_closeout = Return(Int(1))
+
+    handle_updateapp = Return(Int(0))
+
+    handle_deleteapp = Return(Int(0))
+
+    handle_noop = Seq(
+        [
+            App.globalPut(Bytes("votes"), App.globalGet(Bytes("votes")) + Int(1)),
+            Return(Int(1))
+        ]
+    )
+
+    program = Cond(
+        [Txn.application_id() == Int(0), handle_creation],
+        [Txn.on_completion() == OnComplete.OptIn, handle_optin],
+        [Txn.on_completion() == OnComplete.CloseOut, handle_closeout],
+        [Txn.on_completion() == OnComplete.UpdateApplication, handle_updateapp],
+        [Txn.on_completion() == OnComplete.DeleteApplication, handle_deleteapp],
+        [Txn.on_completion() == OnComplete.NoOp, handle_noop],
+    )
+
+    return program
+
+
+if __name__ == "__main__":
+    print(compileTeal(approval_program(), mode=Mode.Application))
+
+# -----------------------------
+# backend/app.py
+# -----------------------------
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+
+votes = 0
+
+@app.route("/")
+def home():
+    return "Algorand Voting DApp Running"
+
+@app.route("/vote", methods=["POST"])
+def vote():
+    global votes
+    votes += 1
+    return jsonify({"message": "Vote recorded", "total_votes": votes})
+
+@app.route("/results")
+def results():
+    return jsonify({"total_votes": votes})
+
+if __name__ == "__main__":
+    app.run(debug=True)
+
+# -----------------------------
+# frontend/index.html
+# -----------------------------
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Algorand Voting DApp</title>
+</head>
+<body>
+    <h1>Voting DApp</h1>
+    <button onclick="vote()">Vote</button>
+    <p id="result"></p>
+
+    <script>
+        async function vote() {
+            const response = await fetch('http://127.0.0.1:5000/vote', { method: 'POST' });
+            const data = await response.json();
+            document.getElementById('result').innerText = "Total Votes: " + data.total_votes;
+        }
+    </script>
+</body>
+</html>
+
+# -----------------------------
+# README.md
+# -----------------------------
+# Algorand Voting DApp
+
+## Description
+A simple decentralized voting application built using Algorand smart contracts.
+
+## Features
+- Cast votes
+- View results
+- Simple frontend + backend
+
+## Tech Stack
+- Algorand (PyTeal)
+- Python (Flask)
+- HTML/JS
+
+## Setup
+1. Install dependencies:
+   pip install -r requirements.txt
+
+2. Run backend:
+   python backend/app.py
+
+3. Open frontend/index.html in browser
+
+## Future Improvements
+- Connect real Algorand blockchain
+- Add wallet integration
+- Secure voting system
